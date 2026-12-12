@@ -413,6 +413,7 @@ class _ShopShellState extends State<ShopShell> {
       SnackBar(
         content: Text("${product.name} added to cart"),
         duration: const Duration(milliseconds: 1000),
+        persist: false,
         action: SnackBarAction(
           label: "View cart",
           onPressed: () {
