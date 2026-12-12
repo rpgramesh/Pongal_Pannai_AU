@@ -19,6 +19,10 @@
       "name": "Family Pongal Kit - Complete Box",
       "amountCents": 4999
     },
+    "sankranti-kit": {
+      "name": "Makara Sankranti Family Kit - Complete Box",
+      "amountCents": 4999
+    },
     "bronze": {
       "name": "Vengala Paanai - Bronze 2.5L",
       "amountCents": 14900
@@ -34,6 +38,18 @@
     "ingredient-pack": {
       "name": "Sakkarai Pongal Ingredient Pack",
       "amountCents": 1800
+    },
+    "free-vilaku": {
+      "name": "Free Vilaku - Clay Oil Lamp",
+      "amountCents": 0
+    },
+    "free-camphor": {
+      "name": "Free Camphor Pack",
+      "amountCents": 0
+    },
+    "free-turmeric-kumkum": {
+      "name": "Free Turmeric & Kumkum Pack",
+      "amountCents": 0
     },
     "turmeric-kolam-set": {
       "name": "Turmeric, Kumkum & Kolam Set",

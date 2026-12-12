@@ -6,10 +6,14 @@ const catalog = {
   "clay-small": { name: "Decorated Clay Paanai - 1.5L", amount: 2499 },
   "clay-large": { name: "Hand-Painted Family Paanai - 5L", amount: 3999 },
   "family-kit": { name: "Family Pongal Kit - Complete Box", amount: 4999 },
+  "sankranti-kit": { name: "Makara Sankranti Family Kit - Complete Box", amount: 4999 },
   bronze: { name: "Vengala Paanai - Bronze 2.5L", amount: 14900 },
   uruli: { name: "Bronze Uruli - Serving & Decor", amount: 8900 },
   diffuser: { name: "Induction Diffuser Plate", amount: 1999 },
   "ingredient-pack": { name: "Sakkarai Pongal Ingredient Pack", amount: 1800 },
+  "free-vilaku": { name: "Free Vilaku - Clay Oil Lamp", amount: 0 },
+  "free-camphor": { name: "Free Camphor Pack", amount: 0 },
+  "free-turmeric-kumkum": { name: "Free Turmeric & Kumkum Pack", amount: 0 },
   "turmeric-kolam-set": { name: "Turmeric, Kumkum & Kolam Set", amount: 700 },
   "decor-set": { name: "Sugarcane Decor & Banana Leaf Mat", amount: 900 },
 };
@@ -30,6 +34,9 @@ function validateCart(items) {
     }
     merged.set(id, (merged.get(id) || 0) + quantity);
     if (merged.get(id) > 20) throw new Error("Invalid cart quantity");
+    if (catalog[id].amount === 0 && merged.get(id) > 1) {
+      throw new Error("Free gift limit: 1 per order");
+    }
   }
   const lines = [...merged.entries()].map(([id, quantity]) => ({
     id,
@@ -38,6 +45,9 @@ function validateCart(items) {
     lineAmount: catalog[id].amount * quantity,
   }));
   const subtotal = lines.reduce((sum, line) => sum + line.lineAmount, 0);
+  if (subtotal <= 0) {
+    throw new Error("Free gifts require a paid item in the cart");
+  }
   const delivery = subtotal >= FREE_DELIVERY_THRESHOLD_CENTS ? 0 : STANDARD_DELIVERY_CENTS;
   return { lines, subtotal, delivery, total: subtotal + delivery };
 }

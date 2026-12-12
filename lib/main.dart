@@ -22,11 +22,25 @@ const Color turmeric = Color(0xFFF2B705);
 const Color leafGreen = Color(0xFF2E7D4F);
 const Color softGold = Color(0xFFE8C476);
 
+enum AppLanguage { english, tamil, telugu }
+
+String tr(AppLanguage language, String english, String tamil, String telugu) {
+  switch (language) {
+    case AppLanguage.tamil:
+      return tamil;
+    case AppLanguage.telugu:
+      return telugu;
+    case AppLanguage.english:
+      return english;
+  }
+}
+
 class Product {
   const Product({
     required this.id,
     required this.name,
     required this.tamilName,
+    required this.teluguName,
     required this.description,
     required this.price,
     required this.badge,
@@ -45,6 +59,7 @@ class Product {
   final String id;
   final String name;
   final String tamilName;
+  final String teluguName;
   final String description;
   final double price;
   final String badge;
@@ -58,6 +73,9 @@ class Product {
   final int sortOrder;
   final bool isKitPot;
   final bool isKitExtra;
+
+  String localizedName(AppLanguage language) =>
+      tr(language, name, tamilName, teluguName);
 }
 
 const List<Product> products = <Product>[
@@ -65,6 +83,7 @@ const List<Product> products = <Product>[
     id: "clay-lid",
     name: "Natural Clay Paanai with Lid",
     tamilName: "மண் பானை + மூடி",
+    teluguName: "మట్టి కుండ + మూత",
     description: "Unglazed terracotta with fitted clay lid. Serves 4-6.",
     price: 29.99,
     badge: "Best Seller",
@@ -76,6 +95,7 @@ const List<Product> products = <Product>[
     id: "clay-small",
     name: "Decorated Clay Paanai - 1.5L",
     tamilName: "அலங்கார பானை",
+    teluguName: "అలంకరించిన మట్టి కుండ",
     description: "Hand-painted white kolam swirls. Serves 2-4.",
     price: 24.99,
     badge: "Hand-painted",
@@ -87,6 +107,7 @@ const List<Product> products = <Product>[
     id: "clay-large",
     name: "Hand-Painted Family Paanai - 5L",
     tamilName: "குடும்ப பானை",
+    teluguName: "కుటుంబ మట్టి కుండ",
     description: "Wide handi shape with cream leaf band. Serves 6-10.",
     price: 39.99,
     badge: "Family Size",
@@ -98,6 +119,7 @@ const List<Product> products = <Product>[
     id: "family-kit",
     name: "Family Pongal Kit - Complete Box",
     tamilName: "முழு பொங்கல் கிட்",
+    teluguName: "పూర్తి పొంగల్ కిట్",
     description: "Clay paanai, ingredients, turmeric, kolam sticker and bilingual recipe card.",
     price: 49.99,
     badge: "Everything Included",
@@ -106,9 +128,22 @@ const List<Product> products = <Product>[
     imagePath: "assets/images/pongal-feast-kit.jpg",
   ),
   Product(
+    id: "sankranti-kit",
+    name: "Makara Sankranti Family Kit - Complete Box",
+    tamilName: "மகர சங்கராந்தி கிட்",
+    teluguName: "మకర సంక్రాంతి కిట్",
+    description: "For Andhra Pradesh and Telangana families: clay pot, pongali ingredients, sesame and jaggery, turmeric, kumkum and muggu sticker.",
+    price: 49.99,
+    badge: "Sankranti Special",
+    icon: Icons.celebration_outlined,
+    colors: <Color>[Color(0xFF2E7D4F), Color(0xFFF2B705)],
+    imagePath: "assets/images/pongal-feast-kit.jpg",
+  ),
+  Product(
     id: "bronze",
     name: "Vengala Paanai - Bronze 2.5L",
     tamilName: "வெண்கலப் பானை",
+    teluguName: "కంచు కుండ",
     description: "Heavy heirloom bronze. Pre-order only. Serves 4-6.",
     price: 149.00,
     badge: "Pre-order Premium",
@@ -120,6 +155,7 @@ const List<Product> products = <Product>[
     id: "uruli",
     name: "Bronze Uruli - Serving & Decor",
     tamilName: "வெண்கல உருளி",
+    teluguName: "కంచు ఉర్లి",
     description: "Polished bronze serving bowl and festive decor.",
     price: 89.00,
     badge: "Premium",
@@ -131,6 +167,7 @@ const List<Product> products = <Product>[
     id: "diffuser",
     name: "Induction Diffuser Plate",
     tamilName: "இண்டக்ஷன் தட்டு",
+    teluguName: "ఇండక్షన్ ప్లేట్",
     description: "Helps use a clay pot on an induction cooktop.",
     price: 19.99,
     badge: "Induction Fix",
@@ -142,12 +179,58 @@ const List<Product> products = <Product>[
     id: "ingredient-pack",
     name: "Sakkarai Pongal Ingredient Pack",
     tamilName: "பொங்கல் பொருட்கள்",
+    teluguName: "పొంగలి పదార్థాలు",
     description: "Raw rice, jaggery, moong dal, ghee, cardamom, cashew and raisin.",
     price: 18.00,
     badge: "Add-on",
     icon: Icons.shopping_basket_outlined,
     colors: <Color>[Color(0xFF2E7D4F), Color(0xFF14532D)],
     imagePath: "assets/images/pongal-feast-kit.jpg",
+  ),
+  Product(
+    id: "free-vilaku",
+    name: "Free Vilaku - Clay Oil Lamp",
+    tamilName: "இலவச விளக்கு",
+    teluguName: "ఉచిత దీపం",
+    description: "Free gift with any paid order. Limit 1 per order.",
+    price: 0,
+    badge: "FREE GIFT",
+    icon: Icons.local_fire_department_outlined,
+    colors: <Color>[Color(0xFFF2B705), Color(0xFFB64A24)],
+    imagePath: "assets/images/free-vilaku.jpg",
+    stock: 100,
+    category: "Free Gifts",
+    sortOrder: 90,
+  ),
+  Product(
+    id: "free-camphor",
+    name: "Free Camphor Pack",
+    tamilName: "இலவச கற்பூரம்",
+    teluguName: "ఉచిత కర్పూరం",
+    description: "Free pooja camphor with any paid order. Limit 1 per order.",
+    price: 0,
+    badge: "FREE GIFT",
+    icon: Icons.local_fire_department_outlined,
+    colors: <Color>[Color(0xFFE8C476), Color(0xFF9A6A1F)],
+    imagePath: "assets/images/free-camphor.jpg",
+    stock: 100,
+    category: "Free Gifts",
+    sortOrder: 91,
+  ),
+  Product(
+    id: "free-turmeric-kumkum",
+    name: "Free Turmeric & Kumkum Pack",
+    tamilName: "இலவச மஞ்சள் குங்குமம்",
+    teluguName: "ఉచిత పసుపు కుంకుమ",
+    description: "Free pooja pack with any paid order. Limit 1 per order.",
+    price: 0,
+    badge: "FREE GIFT",
+    icon: Icons.spa_outlined,
+    colors: <Color>[Color(0xFFF2B705), Color(0xFFB91C1C)],
+    imagePath: "assets/images/free-turmeric-kumkum.jpg",
+    stock: 100,
+    category: "Free Gifts",
+    sortOrder: 92,
   ),
 ];
 
@@ -156,6 +239,7 @@ const List<Product> kitExtras = <Product>[
     id: "turmeric-kolam-set",
     name: "Turmeric, Kumkum & Kolam Set",
     tamilName: "மஞ்சள் குங்குமம் கோலம்",
+    teluguName: "పసుపు కుంకుమ ముగ్గు",
     description: "Turmeric, kumkum and kolam sticker set.",
     price: 7.00,
     badge: "Kit extra",
@@ -167,6 +251,7 @@ const List<Product> kitExtras = <Product>[
     id: "decor-set",
     name: "Sugarcane Decor & Banana Leaf Mat",
     tamilName: "கரும்பு அலங்காரம்",
+    teluguName: "చెరకు అలంకరణ",
     description: "Sugarcane-style decor and banana leaf mat.",
     price: 9.00,
     badge: "Kit extra",
@@ -287,7 +372,7 @@ class _ShopShellState extends State<ShopShell> {
     AuthService.userNotifier.removeListener(_handleAuthChanged);
     super.dispose();
   }
-  bool _tamil = false;
+  AppLanguage _language = AppLanguage.english;
   AppUser? _user;
   final Map<String, int> _cart = <String, int>{};
 
@@ -302,6 +387,17 @@ class _ShopShellState extends State<ShopShell> {
   }
 
   void _addToCart(Product product) {
+    if (product.price == 0 && (_cart[product.id] ?? 0) >= 1) {
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text("Free gift limit: 1 per order"),
+          duration: Duration(milliseconds: 1000),
+        ),
+      );
+      return;
+    }
     if (product.stock <= (_cart[product.id] ?? 0)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Sorry, this item is out of stock.")),
@@ -311,12 +407,18 @@ class _ShopShellState extends State<ShopShell> {
     setState(() {
       _cart[product.id] = (_cart[product.id] ?? 0) + 1;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
       SnackBar(
         content: Text("${product.name} added to cart"),
+        duration: const Duration(milliseconds: 1000),
         action: SnackBarAction(
           label: "View cart",
-          onPressed: () => setState(() => _tab = 3),
+          onPressed: () {
+            messenger.hideCurrentSnackBar();
+            setState(() => _tab = 3);
+          },
         ),
       ),
     );
@@ -329,38 +431,56 @@ class _ShopShellState extends State<ShopShell> {
       }
       _tab = 3;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Kit added to cart")),
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text("Kit added to cart"),
+        duration: Duration(milliseconds: 1000),
+      ),
     );
   }
 
   void _changeQty(Product product, int change) {
+    final int current = _cart[product.id] ?? 0;
+    if (change > 0 && product.price == 0 && current >= 1) {
+      final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text("Free gift limit: 1 per order"),
+          duration: Duration(milliseconds: 1000),
+        ),
+      );
+      return;
+    }
     setState(() {
-      final int next = (_cart[product.id] ?? 0) + change;
+      final int next = current + change;
       if (next <= 0) {
         _cart.remove(product.id);
-      } else {
+      } else if (next <= product.stock) {
         _cart[product.id] = next;
       }
     });
   }
 
-  String _t(String english, String tamil) => _tamil ? tamil : english;
+  String _t(String english, String tamil, String telugu) =>
+      tr(_language, english, tamil, telugu);
 
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = <Widget>[
       HomePage(
-        tamil: _tamil,
+        language: _language,
         products: _shopProducts,
         announcement: _announcement,
         onShop: () => setState(() => _tab = 1),
         onAdd: _addToCart,
       ),
-      ShopPage(tamil: _tamil, products: _shopProducts, onAdd: _addToCart),
-      KitPage(tamil: _tamil, products: _catalog, onAddKit: _addItemsToCart),
+      ShopPage(language: _language, products: _shopProducts, onAdd: _addToCart),
+      KitPage(language: _language, products: _catalog, onAddKit: _addItemsToCart),
       CartPage(
-        tamil: _tamil,
+        language: _language,
         cart: _cart,
         subtotal: _subtotal,
         onChangeQty: _changeQty,
@@ -372,7 +492,7 @@ class _ShopShellState extends State<ShopShell> {
         freeDeliveryThreshold: _freeDeliveryThreshold,
       ),
       AccountPage(
-        tamil: _tamil,
+        language: _language,
         user: _user,
         onUserChanged: (AppUser? user) => setState(() => _user = user),
       ),
@@ -383,27 +503,27 @@ class _ShopShellState extends State<ShopShell> {
       NavigationDestination(
         icon: const Icon(Icons.home_outlined),
         selectedIcon: const Icon(Icons.home),
-        label: _t("Home", "முகப்பு"),
+        label: _t("Home", "முகப்பு", "హోమ్"),
       ),
       NavigationDestination(
         icon: const Icon(Icons.storefront_outlined),
         selectedIcon: const Icon(Icons.storefront),
-        label: _t("Shop", "கடை"),
+        label: _t("Shop", "கடை", "షాప్"),
       ),
       NavigationDestination(
         icon: const Icon(Icons.redeem_outlined),
         selectedIcon: const Icon(Icons.redeem),
-        label: _t("Kit", "தொகுப்பு"),
+        label: _t("Kit", "தொகுப்பு", "కిట్"),
       ),
       NavigationDestination(
         icon: const Icon(Icons.shopping_bag_outlined),
         selectedIcon: const Icon(Icons.shopping_bag),
-        label: _t("Cart", "கூடை"),
+        label: _t("Cart", "கூடை", "కార్ట్"),
       ),
       NavigationDestination(
         icon: const Icon(Icons.person_outline),
         selectedIcon: const Icon(Icons.person),
-        label: _t("Account", "கணக்கு"),
+        label: _t("Account", "கணக்கு", "ఖాతా"),
       ),
     ];
 
@@ -417,15 +537,28 @@ class _ShopShellState extends State<ShopShell> {
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
             ),
             Text(
-              _t("Pongalo Pongal, delivered in Australia", "பொங்கலோ பொங்கல்"),
+              _t("Thai Pongal & Makara Sankranti, delivered in Australia", "பொங்கலோ பொங்கல்", "మకర సంక్రాంతి శుభాకాంక్షలు"),
               style: const TextStyle(fontSize: 12, color: Colors.black54),
             ),
           ],
         ),
         actions: <Widget>[
-          TextButton(
-            onPressed: () => setState(() => _tamil = !_tamil),
-            child: Text(_tamil ? "EN" : "தமிழ்"),
+          PopupMenuButton<AppLanguage>(
+            tooltip: "Language / மொழி / భాష",
+            initialValue: _language,
+            onSelected: (AppLanguage value) => setState(() => _language = value),
+            itemBuilder: (BuildContext context) => const <PopupMenuEntry<AppLanguage>>[
+              PopupMenuItem<AppLanguage>(value: AppLanguage.english, child: Text("English")),
+              PopupMenuItem<AppLanguage>(value: AppLanguage.tamil, child: Text("தமிழ்")),
+              PopupMenuItem<AppLanguage>(value: AppLanguage.telugu, child: Text("తెలుగు")),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                tr(_language, "EN", "தமிழ்", "తెలుగు"),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
           ),
           IconButton(
             onPressed: () => setState(() => _tab = 4),
@@ -679,6 +812,11 @@ class PaymentService {
     }
 
     Stripe.publishableKey = publishableKey;
+    const String applePayMerchantId = String.fromEnvironment(
+      "APPLE_PAY_MERCHANT_ID",
+      defaultValue: "merchant.au.com.pongalpaanai.app",
+    );
+    Stripe.merchantIdentifier = applePayMerchantId;
     await Stripe.instance.applySettings();
 
     final http.Response response = await http
@@ -711,10 +849,10 @@ class PaymentService {
         applePay: const PaymentSheetApplePay(
           merchantCountryCode: "AU",
         ),
-        googlePay: const PaymentSheetGooglePay(
+        googlePay: PaymentSheetGooglePay(
           merchantCountryCode: "AU",
           currencyCode: "AUD",
-          testEnv: true,
+          testEnv: publishableKey.startsWith("pk_test_"),
         ),
         billingDetails: email.trim().isEmpty
             ? null
@@ -727,17 +865,119 @@ class PaymentService {
   }
 }
 
+class FestivalCountdown extends StatefulWidget {
+  const FestivalCountdown({super.key, required this.language});
+
+  final AppLanguage language;
+
+  @override
+  State<FestivalCountdown> createState() => _FestivalCountdownState();
+}
+
+class _FestivalCountdownState extends State<FestivalCountdown> {
+  Timer? _timer;
+  late Duration _remaining;
+
+  static final DateTime _festival = DateTime(2027, 1, 15);
+
+  @override
+  void initState() {
+    super.initState();
+    _update();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(_update);
+      }
+    });
+  }
+
+  void _update() {
+    final Duration diff = _festival.difference(DateTime.now());
+    _remaining = diff.isNegative ? Duration.zero : diff;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int days = _remaining.inDays;
+    final int hours = _remaining.inHours.remainder(24);
+    final int minutes = _remaining.inMinutes.remainder(60);
+    final int seconds = _remaining.inSeconds.remainder(60);
+    final List<List<String>> units = <List<String>>[
+      <String>["$days", tr(widget.language, "Days", "நாட்கள்", "రోజులు")],
+      <String>["$hours", tr(widget.language, "Hours", "மணி", "గంటలు")],
+      <String>["$minutes", tr(widget.language, "Mins", "நிமிடம்", "నిమిషాలు")],
+      <String>["$seconds", tr(widget.language, "Secs", "விநாடி", "సెకన్లు")],
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          tr(
+            widget.language,
+            "Festival countdown - order early for delivery",
+            "பண்டிகைக்கு இன்னும் - முன்கூட்டியே ஆர்டர் செய்யுங்கள்",
+            "పండుగ కౌంట్‌డౌన్ - ముందే ఆర్డర్ చేయండి",
+          ),
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: units
+              .map(
+                (List<String> unit) => Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.20),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                    ),
+                    child: Column(
+                      children: <Widget>[
+                        Text(
+                          unit[0].padLeft(2, "0"),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          unit[1],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+      ],
+    );
+  }
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
-    required this.tamil,
+    required this.language,
     required this.products,
     required this.announcement,
     required this.onShop,
     required this.onAdd,
   });
 
-  final bool tamil;
+  final AppLanguage language;
   final List<Product> products;
   final String announcement;
   final VoidCallback onShop;
@@ -788,13 +1028,13 @@ class HomePage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  tamil ? "தைப் பொங்கல் • 15 ஜனவரி 2027" : "Thai Pongal • 15 Jan 2027",
+                  tr(language, "Thai Pongal & Makara Sankranti • 15 Jan 2027", "தைப் பொங்கல் • 15 ஜனவரி 2027", "మకర సంక్రాంతి • 15 జనవరి 2027"),
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               ),
               const SizedBox(height: 22),
               Text(
-                tamil ? "பொங்கல் பானை\nஆஸ்திரேலியாவில்" : "The Pongal pot,\nbeautifully delivered.",
+                tr(language, "Pongal & Sankranti pots,\nbeautifully delivered.", "பொங்கல் பானை\nஆஸ்திரேலியாவில்", "సంక్రాంతి కుండలు\nఆస్ట్రేలియాలో"),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 38,
@@ -805,15 +1045,17 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 days > 0
-                    ? "$days days to Thai Pongal. Order early for delivery before the festival."
-                    : "Pongalo Pongal! Celebrate the harvest with family.",
+                    ? "$days days to Thai Pongal and Makara Sankranti. Order early for delivery before the festival."
+                    : "Pongalo Pongal! Happy Makara Sankranti! Celebrate the harvest with family.",
                 style: const TextStyle(color: Colors.white70, fontSize: 16, height: 1.4),
               ),
+              const SizedBox(height: 18),
+              FestivalCountdown(language: language),
               const SizedBox(height: 22),
               FilledButton.icon(
                 onPressed: onShop,
                 icon: const Icon(Icons.arrow_forward),
-                label: Text(tamil ? "இப்போது வாங்க" : "Shop Pongal pots"),
+                label: Text(tr(language, "Shop festival pots", "இப்போது வாங்க", "ఇప్పుడే కొనండి")),
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.white,
                   foregroundColor: deepBrown,
@@ -839,17 +1081,43 @@ class HomePage extends StatelessWidget {
             SizedBox(width: 12),
             Expanded(child: TrustCard(icon: Icons.verified_outlined, title: "Breakage promise", text: "Replacement support")),
             SizedBox(width: 12),
-            Expanded(child: TrustCard(icon: Icons.translate, title: "Tamil help", text: "English + தமிழ்")),
+            Expanded(child: TrustCard(icon: Icons.translate, title: "Festival labels", text: "Tamil + Telugu")),
+          ],
+        ),
+        const SizedBox(height: 28),
+        const SectionTitle(
+          title: "One harvest festival, many traditions",
+          subtitle: "For Tamil, Andhra, Telangana and other Sankranti communities in Australia",
+        ),
+        const SizedBox(height: 14),
+        const Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(
+              child: TrustCard(
+                icon: Icons.soup_kitchen_outlined,
+                title: "Thai Pongal",
+                text: "தைப் பொங்கல் - Tamil harvest celebration",
+              ),
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: TrustCard(
+                icon: Icons.celebration_outlined,
+                title: "Makara Sankranti",
+                text: "మకర సంక్రాంతి - Andhra Pradesh & Telangana",
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 28),
         SectionTitle(
-          title: tamil ? "சிறப்பு தேர்வுகள்" : "Festival favourites",
+          title: tr(language, "Festival favourites", "சிறப்பு தேர்வுகள்", "పండుగ ప్రత్యేకాలు"),
           subtitle: "Sample prototype prices in AUD",
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 310,
+          height: 365,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: products.length < 4 ? products.length : 4,
@@ -857,7 +1125,7 @@ class HomePage extends StatelessWidget {
             itemBuilder: (BuildContext context, int index) {
               return SizedBox(
                 width: 245,
-                child: ProductCard(product: products[index], tamil: tamil, onAdd: onAdd),
+                child: ProductCard(product: products[index], language: language, onAdd: onAdd),
               );
             },
           ),
@@ -869,7 +1137,7 @@ class HomePage extends StatelessWidget {
         const SizedBox(height: 28),
         const SectionTitle(
           title: "Questions, answered",
-          subtitle: "Ordering, breakage, cooktops and Tamil help",
+          subtitle: "Pongal, Sankranti, ordering, breakage and cooktops",
         ),
         const SizedBox(height: 14),
         const FaqSection(),
@@ -889,6 +1157,10 @@ class FaqSection extends StatelessWidget {
         "Thai Pongal is Friday, 15 January 2027. Order regional delivery by 8 January and Melbourne metro by 12 January.",
       ],
       <String>[
+        "Do you cater for Makara Sankranti families?",
+        "Yes. Alongside Thai Pongal for Tamil families, we offer a Makara Sankranti Family Kit for Andhra Pradesh, Telangana and other Sankranti communities. In Australia, both festivals are observed on Friday, 15 January 2027.",
+      ],
+      <String>[
         "What if my clay pot arrives broken?",
         "Take a photo within 48 hours of delivery and contact us for a replacement or refund for that pot.",
       ],
@@ -897,8 +1169,8 @@ class FaqSection extends StatelessWidget {
         "Yes, for sambar, rasam, rice and curries on gas or electric. Keep it seasoned and dry it fully before storing.",
       ],
       <String>[
-        "Do you help in Tamil?",
-        "Use the Tamil toggle for key labels. The kit recipe card is planned in English and Tamil.",
+        "Do you help in Tamil and Telugu?",
+        "Use the language menu for English, தமிழ் and తెలుగు labels. Product cards show Tamil and Telugu names, and the kit recipe card is planned in English, Tamil and Telugu.",
       ],
     ];
     return Column(
@@ -974,109 +1246,151 @@ class ProductCard extends StatelessWidget {
   const ProductCard({
     super.key,
     required this.product,
-    required this.tamil,
+    required this.language,
     required this.onAdd,
   });
 
   final Product product;
-  final bool tamil;
+  final AppLanguage language;
   final ValueChanged<Product> onAdd;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            height: 150,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: product.colors),
-            ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: <Widget>[
-                if (product.imageUrl.isNotEmpty)
-                  Image.network(product.imageUrl, fit: BoxFit.cover)
-                else if (product.imagePath.isNotEmpty)
-                  Image.asset(product.imagePath, fit: BoxFit.cover)
-                else
-                  Center(
-                    child: Icon(product.icon, color: Colors.white, size: 58),
-                  ),
-                Positioned(
-                  left: 12,
-                  top: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      product.badge,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
-                    ),
-                  ),
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool compact = constraints.maxWidth < 230 || constraints.maxHeight < 350;
+        final double imageHeight = compact ? 118 : 150;
+        final double padding = compact ? 12 : 16;
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Container(
+                height: imageHeight,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: product.colors),
                 ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    tamil ? product.tamilName : product.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    product.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.black54, height: 1.3),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    product.stock <= 0
-                        ? "Out of stock"
-                        : product.stock <= 5
-                            ? "Only ${product.stock} left"
-                            : "In stock",
-                    style: TextStyle(
-                      color: product.stock <= 0 ? Colors.red : leafGreen,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    if (product.imageUrl.isNotEmpty)
+                      Image.network(product.imageUrl, fit: BoxFit.cover)
+                    else if (product.imagePath.isNotEmpty)
+                      Image.asset(product.imagePath, fit: BoxFit.cover)
+                    else
+                      Center(
+                        child: Icon(product.icon, color: Colors.white, size: 58),
+                      ),
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          product.badge,
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                        ),
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  Row(
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.all(padding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        "A\$${product.price.toStringAsFixed(2)}",
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: terracotta),
+                        product.localizedName(language),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: compact ? 15 : 17,
+                          fontWeight: FontWeight.w900,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        "${product.tamilName}  •  ${product.teluguName}",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: terracotta, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        product.description,
+                        maxLines: compact ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.black54, height: 1.25),
                       ),
                       const Spacer(),
-                      IconButton.filled(
-                        onPressed: product.stock > 0 ? () => onAdd(product) : null,
-                        icon: const Icon(Icons.add),
-                        tooltip: "Add to cart",
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            product.price == 0
+                                ? tr(language, "FREE", "இலவசம்", "ఉచితం")
+                                : "A\$${product.price.toStringAsFixed(2)}",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: product.price == 0 ? leafGreen : terracotta,
+                            ),
+                          ),
+                          const Spacer(),
+                          Flexible(
+                            child: Text(
+                              product.stock <= 0
+                                  ? tr(language, "Out of stock", "இருப்பு இல்லை", "స్టాక్ లేదు")
+                                  : product.stock <= 5
+                                      ? tr(language, "Only ${product.stock} left", "${product.stock} மட்டும்", "${product.stock} మాత్రమే")
+                                      : tr(language, "In stock", "இருப்பு உள்ளது", "స్టాక్ ఉంది"),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: product.stock <= 0 ? Colors.red : leafGreen,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 42,
+                        child: FilledButton.icon(
+                          onPressed: product.stock > 0 ? () => onAdd(product) : null,
+                          icon: const Icon(Icons.add_shopping_cart, size: 19),
+                          label: Text(
+                            product.stock > 0
+                                ? product.price == 0
+                                    ? tr(language, "Add Free Gift", "இலவச பரிசைச் சேர்", "ఉచిత బహుమతి చేర్చు")
+                                    : tr(language, "Add to Cart", "கூடையில் சேர்", "కార్ట్‌లో చేర్చు")
+                                : tr(language, "Out of Stock", "இருப்பு இல்லை", "స్టాక్ లేదు"),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                        ),
                       ),
                     ],
                   ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -1084,12 +1398,12 @@ class ProductCard extends StatelessWidget {
 class ShopPage extends StatelessWidget {
   const ShopPage({
     super.key,
-    required this.tamil,
+    required this.language,
     required this.products,
     required this.onAdd,
   });
 
-  final bool tamil;
+  final AppLanguage language;
   final List<Product> products;
   final ValueChanged<Product> onAdd;
 
@@ -1100,8 +1414,8 @@ class ShopPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: <Widget>[
         SectionTitle(
-          title: tamil ? "பொங்கல் கடை" : "Shop Pongal",
-          subtitle: "Clay, bronze, kits and festive essentials",
+          title: tr(language, "Shop Pongal & Sankranti", "பொங்கல் கடை", "సంక్రాంతి షాప్"),
+          subtitle: "Clay, bronze, kits, festive essentials and free gifts",
         ),
         const SizedBox(height: 18),
         LayoutBuilder(
@@ -1119,10 +1433,10 @@ class ShopPage extends StatelessWidget {
                 crossAxisCount: columns,
                 crossAxisSpacing: 14,
                 mainAxisSpacing: 14,
-                childAspectRatio: columns >= 3 ? 0.78 : 0.68,
+                childAspectRatio: columns >= 3 ? 0.72 : 0.52,
               ),
               itemBuilder: (BuildContext context, int index) {
-                return ProductCard(product: products[index], tamil: tamil, onAdd: onAdd);
+                return ProductCard(product: products[index], language: language, onAdd: onAdd);
               },
             );
           },
@@ -1135,12 +1449,12 @@ class ShopPage extends StatelessWidget {
 class KitPage extends StatefulWidget {
   const KitPage({
     super.key,
-    required this.tamil,
+    required this.language,
     required this.products,
     required this.onAddKit,
   });
 
-  final bool tamil;
+  final AppLanguage language;
   final List<Product> products;
   final ValueChanged<List<Product>> onAddKit;
 
@@ -1203,7 +1517,7 @@ class _KitPageState extends State<KitPage> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: <Widget>[
         SectionTitle(
-          title: widget.tamil ? "உங்கள் தொகுப்பை உருவாக்குங்கள்" : "Build your Pongal kit",
+          title: tr(widget.language, "Build your festival kit", "உங்கள் தொகுப்பை உருவாக்குங்கள்", "మీ పండుగ కిట్ తయారుచేయండి"),
           subtitle: "Choose a pot, then add the same essentials as the website.",
         ),
         const SizedBox(height: 18),
@@ -1223,7 +1537,7 @@ class _KitPageState extends State<KitPage> {
                   value: product.id,
                   activeColor: terracotta,
                   selected: product.id == _selectedPotId,
-                  title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+                  title: Text(product.localizedName(widget.language), style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text(product.description),
                   secondary: Text(
                     "A\$${product.price.toStringAsFixed(2)}",
@@ -1243,7 +1557,7 @@ class _KitPageState extends State<KitPage> {
             child: CheckboxListTile(
               value: selected,
               activeColor: leafGreen,
-              title: Text(product.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+              title: Text(product.localizedName(widget.language), style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text("Add A\$${product.price.toStringAsFixed(2)}"),
               onChanged: (bool? value) {
                 setState(() {
@@ -1298,7 +1612,7 @@ class _KitPageState extends State<KitPage> {
 class CartPage extends StatefulWidget {
   const CartPage({
     super.key,
-    required this.tamil,
+    required this.language,
     required this.cart,
     required this.subtotal,
     required this.onChangeQty,
@@ -1310,7 +1624,7 @@ class CartPage extends StatefulWidget {
     required this.freeDeliveryThreshold,
   });
 
-  final bool tamil;
+  final AppLanguage language;
   final Map<String, int> cart;
   final double subtotal;
   final void Function(Product product, int change) onChangeQty;
@@ -1402,7 +1716,7 @@ class _CartPageState extends State<CartPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bool tamil = widget.tamil;
+    final AppLanguage language = widget.language;
     final Map<String, int> cart = widget.cart;
     final double subtotal = widget.subtotal;
     final void Function(Product product, int change) onChangeQty =
@@ -1411,13 +1725,14 @@ class _CartPageState extends State<CartPage> {
     final double delivery = subtotal == 0 || subtotal >= widget.freeDeliveryThreshold ? 0 : widget.deliveryFee;
     final double total = subtotal + delivery;
     final List<Product> items = widget.catalog.where((Product p) => (cart[p.id] ?? 0) > 0).toList();
+    final bool hasPaidItem = items.any((Product p) => p.price > 0);
 
     return ListView(
       key: const ValueKey<String>("cart"),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: <Widget>[
         SectionTitle(
-          title: tamil ? "உங்கள் கூடை" : "Your cart",
+          title: tr(language, "Your cart", "உங்கள் கூடை", "మీ కార్ట్"),
           subtitle: "Free delivery on orders over A\$${widget.freeDeliveryThreshold.toStringAsFixed(0)}",
         ),
         const SizedBox(height: 18),
@@ -1457,7 +1772,13 @@ class _CartPageState extends State<CartPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(product.name, style: const TextStyle(fontWeight: FontWeight.w900)),
-                          Text("A\$${product.price.toStringAsFixed(2)} each", style: const TextStyle(color: Colors.black54)),
+                          Text(
+                            product.price == 0 ? "FREE gift" : "A\$${product.price.toStringAsFixed(2)} each",
+                            style: TextStyle(
+                              color: product.price == 0 ? leafGreen : Colors.black54,
+                              fontWeight: product.price == 0 ? FontWeight.w800 : FontWeight.normal,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1485,6 +1806,22 @@ class _CartPageState extends State<CartPage> {
                   PriceRow(label: "Delivery", value: delivery),
                   const Divider(height: 28),
                   PriceRow(label: "Total", value: total, bold: true),
+                  if (!hasPaidItem) ...<Widget>[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3E0),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Text(
+                        "Free gifts are included with a paid order. Please add a pot, kit or paid item to checkout.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   TextField(
                     controller: _emailController,
@@ -1500,7 +1837,7 @@ class _CartPageState extends State<CartPage> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: _paying ? null : _checkout,
+                      onPressed: _paying || !hasPaidItem ? null : _checkout,
                       icon: _paying
                           ? const SizedBox(
                               width: 18,
@@ -1511,7 +1848,9 @@ class _CartPageState extends State<CartPage> {
                       label: Text(
                         _paying
                             ? "Opening secure payment..."
-                            : "Pay A\$${total.toStringAsFixed(2)} securely",
+                            : hasPaidItem
+                                ? "Pay A\$${total.toStringAsFixed(2)} securely"
+                                : "Add a paid item to checkout",
                       ),
                     ),
                   ),
@@ -1675,12 +2014,12 @@ class _PostcodeCheckerState extends State<PostcodeChecker> {
 class AccountPage extends StatefulWidget {
   const AccountPage({
     super.key,
-    required this.tamil,
+    required this.language,
     required this.user,
     required this.onUserChanged,
   });
 
-  final bool tamil;
+  final AppLanguage language;
   final AppUser? user;
   final ValueChanged<AppUser?> onUserChanged;
 
@@ -1742,7 +2081,7 @@ class _AccountPageState extends State<AccountPage> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       children: <Widget>[
         SectionTitle(
-          title: widget.tamil ? "உங்கள் கணக்கு" : "Your account",
+          title: tr(widget.language, "Your account", "உங்கள் கணக்கு", "మీ ఖాతా"),
           subtitle: "Sign in for faster checkout and order updates.",
         ),
         const SizedBox(height: 20),
