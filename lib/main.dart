@@ -935,9 +935,9 @@ class _FestivalCountdownState extends State<FestivalCountdown> {
                     margin: const EdgeInsets.only(right: 8),
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.20),
+                      color: Colors.black.withValues(alpha: 0.28),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.45)),
                     ),
                     child: Column(
                       children: <Widget>[
@@ -1008,70 +1008,92 @@ class HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
         ],
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(32),
-            gradient: const LinearGradient(
-              colors: <Color>[Color(0xFF3B2118), Color(0xFFB64A24), Color(0xFFF2B705)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: Stack(
             children: <Widget>[
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  tr(language, "Thai Pongal & Makara Sankranti • 15 Jan 2027", "தைப் பொங்கல் • 15 ஜனவரி 2027", "మకర సంక్రాంతి • 15 జనవరి 2027"),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              Positioned.fill(
+                child: Image.asset(
+                  "assets/images/clay-paanai-lid.webp",
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
                 ),
               ),
-              const SizedBox(height: 22),
-              Text(
-                tr(language, "Pongal & Sankranti pots,\nbeautifully delivered.", "பொங்கல் பானை\nஆஸ்திரேலியாவில்", "సంక్రాంతి కుండలు\nఆస్ట్రేలియాలో"),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 38,
-                  height: 1.05,
-                  fontWeight: FontWeight.w900,
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: <Color>[
+                        const Color(0xFF2A150D).withValues(alpha: 0.88),
+                        const Color(0xFF7A2E14).withValues(alpha: 0.68),
+                        const Color(0xFFF2B705).withValues(alpha: 0.18),
+                      ],
+                      stops: const <double>[0, 0.58, 1],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 14),
-              Text(
-                days > 0
-                    ? "$days days to Thai Pongal and Makara Sankranti. Order early for delivery before the festival."
-                    : "Pongalo Pongal! Happy Makara Sankranti! Celebrate the harvest with family.",
-                style: const TextStyle(color: Colors.white70, fontSize: 16, height: 1.4),
-              ),
-              const SizedBox(height: 18),
-              FestivalCountdown(language: language),
-              const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: onShop,
-                icon: const Icon(Icons.arrow_forward),
-                label: Text(tr(language, "Shop festival pots", "இப்போது வாங்க", "ఇప్పుడే కొనండి")),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: deepBrown,
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 780),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.28),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                        ),
+                        child: Text(
+                          tr(language, "Thai Pongal & Makara Sankranti • 15 Jan 2027", "தைப் பொங்கல் • 15 ஜனவரி 2027", "మకర సంక్రాంతి • 15 జనవరి 2027"),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        tr(language, "Pongal & Sankranti pots,\nbeautifully delivered.", "பொங்கல் பானை\nஆஸ்திரேலியாவில்", "సంక్రాంతి కుండలు\nఆస్ట్రేలియాలో"),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 38,
+                          height: 1.05,
+                          fontWeight: FontWeight.w900,
+                          shadows: <Shadow>[Shadow(color: Colors.black45, blurRadius: 12, offset: Offset(0, 2))],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        days > 0
+                            ? "$days days to Thai Pongal and Makara Sankranti. Order early for delivery before the festival."
+                            : "Pongalo Pongal! Happy Makara Sankranti! Celebrate the harvest with family.",
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          fontSize: 16,
+                          height: 1.4,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      FestivalCountdown(language: language),
+                      const SizedBox(height: 22),
+                      FilledButton.icon(
+                        onPressed: onShop,
+                        icon: const Icon(Icons.arrow_forward),
+                        label: Text(tr(language, "Shop festival pots", "இப்போது வாங்க", "ఇప్పుడే కొనండి")),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: deepBrown,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 22),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(28),
-          child: Image.asset(
-            "assets/images/clay-paanai-lid.webp",
-            height: MediaQuery.sizeOf(context).width >= 900 ? 420 : 240,
-            width: double.infinity,
-            fit: BoxFit.cover,
           ),
         ),
         const SizedBox(height: 22),
