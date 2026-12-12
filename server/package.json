@@ -1,0 +1,1 @@
+{"dependencies":{"cors":"^2.8.5","dotenv":"^16.4.5","express":"^4.19.2","stripe":"^17.0.0"},"description":"Stripe payment server for Pongal Paanai AU","main":"index.js","name":"pongal-paanai-server","private":true,"scripts":{"start":"node index.js"},"version":"1.0.0"}

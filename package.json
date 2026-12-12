@@ -1,0 +1,15 @@
+{
+  "name": "pongal-paanai-au-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vercel API for the one-Flutter-codebase Pongal Paanai AU app",
+  "scripts": {
+    "check": "node --check api/_catalog.js && node --check api/_stripe.js && node --check api/config.js && node --check api/create-checkout-session.js && node --check api/create-payment-sheet.js && node --check api/webhook.js"
+  },
+  "dependencies": {
+    "stripe": "^17.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
