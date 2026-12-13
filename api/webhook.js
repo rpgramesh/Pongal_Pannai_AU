@@ -1,4 +1,5 @@
 const { getStripe } = require("./_stripe");
+const { sendOrderEmails } = require("./_email");
 
 module.exports.config = { api: { bodyParser: false } };
 
@@ -25,7 +26,17 @@ module.exports = async function handler(request, response) {
       request.headers["stripe-signature"],
       process.env.STRIPE_WEBHOOK_SECRET
     );
-    if (event.type === "checkout.session.completed" || event.type === "payment_intent.succeeded") {
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object;
+      console.log("Paid Pongal order event:", event.type, session.id);
+      try {
+        await sendOrderEmails(session, event.id);
+      } catch (emailError) {
+        // Do not fail the webhook for email problems; Stripe would retry
+        // the whole event. Log it so it is visible in Vercel logs.
+        console.error("Order email failed:", emailError.message);
+      }
+    } else if (event.type === "payment_intent.succeeded") {
       console.log("Paid Pongal order event:", event.type, event.data.object.id);
     }
     return response.status(200).json({ received: true });
