@@ -699,12 +699,14 @@ class AppUser {
     required this.name,
     required this.email,
     this.photoUrl,
+    this.idToken,
   });
 
   final String provider;
   final String name;
   final String email;
   final String? photoUrl;
+  final String? idToken;
 }
 
 class AuthService {
@@ -778,6 +780,7 @@ class AuthService {
       name: account.displayName ?? "Google user",
       email: account.email,
       photoUrl: account.photoUrl,
+      idToken: account.authentication.idToken,
     );
   }
 
@@ -909,6 +912,19 @@ class PaymentService {
       throw Exception(data["error"] ?? "Could not load order details");
     }
     return Map<String, dynamic>.from(data["order"] as Map);
+  }
+
+  static Future<Map<String, dynamic>> fetchMyOrders(String idToken) async {
+    final http.Response response = await http.get(
+      Uri.parse("$_baseUrl/my-orders"),
+      headers: <String, String>{"Authorization": "Bearer $idToken"},
+    );
+    final Map<String, dynamic> data =
+        jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200) {
+      throw Exception(data["error"] ?? "Could not load your orders");
+    }
+    return data;
   }
 
   static Future<bool> pay({
@@ -2487,7 +2503,7 @@ class _AccountPageState extends State<AccountPage> {
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (BuildContext context) =>
-                    MyOrdersPage(onReorder: widget.onReorder),
+                    MyOrdersPage(user: widget.user, onReorder: widget.onReorder),
               ),
             );
           },
@@ -2513,8 +2529,9 @@ class _AccountPageState extends State<AccountPage> {
 
 
 class MyOrdersPage extends StatefulWidget {
-  const MyOrdersPage({super.key, required this.onReorder});
+  const MyOrdersPage({super.key, required this.user, required this.onReorder});
 
+  final AppUser? user;
   final ValueChanged<Map<String, int>> onReorder;
 
   @override
@@ -2522,61 +2539,96 @@ class MyOrdersPage extends StatefulWidget {
 }
 
 class _MyOrdersPageState extends State<MyOrdersPage> {
-  late final Future<List<Map<String, dynamic>>> _future = OrderHistory.load();
+  late final Future<Map<String, dynamic>>? _future =
+      (widget.user?.idToken == null)
+          ? null
+          : PaymentService.fetchMyOrders(widget.user!.idToken!);
 
   @override
   Widget build(BuildContext context) {
+    final AppUser? user = widget.user;
     return Scaffold(
       appBar: AppBar(title: const Text("My orders")),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _future,
-        builder: (BuildContext context,
-            AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final List<Map<String, dynamic>> orders = snapshot.data!;
-          if (orders.isEmpty) {
-            return const Center(
+      body: user == null || user.idToken == null
+          ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  "No orders yet on this device. After you pay, your order details and Reorder button will appear here.",
+                  "Sign in with Google on the Account tab first. Your orders belong to your account email, so you will see every order placed with that email on any device.",
                   textAlign: TextAlign.center,
                 ),
               ),
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: <Widget>[
-              for (final Map<String, dynamic> order in orders) ...<Widget>[
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(orderSummaryText(order)),
-                        const SizedBox(height: 12),
-                        FilledButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            widget.onReorder(reorderQuantities(order));
-                          },
-                          icon: const Icon(Icons.replay),
-                          label: const Text("Reorder"),
-                        ),
-                      ],
+            )
+          : FutureBuilder<Map<String, dynamic>>(
+              future: _future,
+              builder: (BuildContext context,
+                  AsyncSnapshot<Map<String, dynamic>> snapshot) {
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        "Could not load orders for ${user.email}. Sign out and sign in again, then retry. ${snapshot.error}",
+                        textAlign: TextAlign.center,
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-            ],
-          );
-        },
-      ),
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final bool isAdmin = snapshot.data!["isAdmin"] == true;
+                final List<dynamic> orders =
+                    snapshot.data!["orders"] as List<dynamic>;
+                return ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: <Widget>[
+                    Text(
+                      isAdmin
+                          ? "Admin account: ${user.email} - showing all customer orders"
+                          : "Orders for ${user.email}",
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 14),
+                    if (orders.isEmpty)
+                      const Text(
+                        "No paid orders for this account yet. Orders appear here when checkout email matches your Google account email.",
+                      ),
+                    for (final dynamic raw in orders) ...<Widget>[
+                      Builder(
+                        builder: (BuildContext context) {
+                          final Map<String, dynamic> order =
+                              Map<String, dynamic>.from(raw as Map);
+                          return Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(orderSummaryText(order)),
+                                  const SizedBox(height: 12),
+                                  FilledButton.icon(
+                                    onPressed: () {
+                                      Navigator.of(context).pop();
+                                      widget.onReorder(
+                                        reorderQuantities(order),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.replay),
+                                    label: const Text("Reorder"),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ],
+                );
+              },
+            ),
     );
   }
 }
