@@ -37,6 +37,7 @@ module.exports = async function handler(request, response) {
       metadata: {
         source: "pongal-paanai-website",
         items: cart.lines.map((line) => `${line.name} x ${line.quantity}`).join(", ").slice(0, 500),
+        item_ids: cart.lines.map((line) => `${line.id}:${line.quantity}`).join(","),
         delivery_cents: String(cart.delivery),
       },
     });

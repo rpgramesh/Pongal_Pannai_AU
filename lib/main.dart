@@ -6,6 +6,7 @@ import "package:flutter/material.dart";
 import "package:flutter_stripe/flutter_stripe.dart" hide Card;
 import "package:google_sign_in/google_sign_in.dart";
 import "package:http/http.dart" as http;
+import "package:shared_preferences/shared_preferences.dart";
 import "package:url_launcher/url_launcher.dart";
 
 import "google_sign_in_button_stub.dart"
@@ -349,9 +350,8 @@ class _ShopShellState extends State<ShopShell> {
       }
       final String? checkout = Uri.base.queryParameters["checkout"];
       if (checkout == "success") {
-        setState(_cart.clear);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Payment successful - Pongalo Pongal!")),
+        unawaited(
+          _handleWebCheckoutSuccess(Uri.base.queryParameters["session_id"]),
         );
       } else if (checkout == "cancelled") {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -465,6 +465,74 @@ class _ShopShellState extends State<ShopShell> {
     });
   }
 
+  void _reorder(Map<String, int> quantities) {
+    setState(() {
+      quantities.forEach((String id, int qty) {
+        Product? product;
+        for (final Product item in _catalog) {
+          if (item.id == id) product = item;
+        }
+        if (product == null) return;
+        final int wanted = product.price == 0 ? 1 : qty;
+        final int next = (_cart[id] ?? 0) + wanted;
+        _cart[id] = next > product.stock ? product.stock : next;
+      });
+      _tab = 3;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Items added to cart for reorder"),
+        duration: Duration(milliseconds: 1200),
+        persist: false,
+      ),
+    );
+  }
+
+  Future<void> _handleWebCheckoutSuccess(String? sessionId) async {
+    setState(_cart.clear);
+    if (sessionId == null || sessionId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Payment successful - Pongalo Pongal!")),
+      );
+      return;
+    }
+    try {
+      final Map<String, dynamic> order =
+          await PaymentService.fetchOrderDetails(sessionId);
+      await OrderHistory.save(order);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          return AlertDialog(
+            title: const Text("Order confirmed - Pongalo Pongal!"),
+            content: SingleChildScrollView(
+              child: Text(orderSummaryText(order)),
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  _reorder(reorderQuantities(order));
+                },
+                child: const Text("Reorder"),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text("OK"),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Payment successful - Pongalo Pongal!")),
+      );
+    }
+  }
+
   String _t(String english, String tamil, String telugu) =>
       tr(_language, english, tamil, telugu);
 
@@ -496,6 +564,7 @@ class _ShopShellState extends State<ShopShell> {
         language: _language,
         user: _user,
         onUserChanged: (AppUser? user) => setState(() => _user = user),
+        onReorder: _reorder,
       ),
     ];
 
@@ -739,6 +808,68 @@ class AuthService {
   }
 }
 
+
+class OrderHistory {
+  static const String _key = "pongal_order_history";
+
+  static Future<List<Map<String, dynamic>>> load() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final String raw = prefs.getString(_key) ?? "[]";
+    final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .map((dynamic e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  static Future<void> save(Map<String, dynamic> order) async {
+    final List<Map<String, dynamic>> orders = await load();
+    orders.removeWhere(
+      (Map<String, dynamic> o) => o["id"] == order["id"],
+    );
+    orders.insert(0, order);
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_key, jsonEncode(orders.take(50).toList()));
+  }
+}
+
+String orderSummaryText(Map<String, dynamic> order) {
+  final int totalCents = (order["totalCents"] as num?)?.toInt() ?? 0;
+  final List<String> lines = <String>[
+    "Order: ${order["id"]}",
+    if ((order["customerName"] ?? "").toString().isNotEmpty)
+      "Name: ${order["customerName"]}",
+    if ((order["email"] ?? "").toString().isNotEmpty)
+      "Email: ${order["email"]}",
+    if ((order["phone"] ?? "").toString().isNotEmpty)
+      "Phone: ${order["phone"]}",
+    if ((order["address"] ?? "").toString().isNotEmpty)
+      "Deliver to: ${order["address"]}",
+    "Items: ${order["itemsText"] ?? ""}",
+    "Total paid: ${order["currency"] ?? "AUD"} \$${(totalCents / 100).toStringAsFixed(2)}",
+    "",
+    "A receipt email is sent by Stripe to your email address.",
+  ];
+  return lines.join("\n");
+}
+
+Map<String, int> reorderQuantities(Map<String, dynamic> order) {
+  final Map<String, int> result = <String, int>{};
+  final dynamic items = order["items"];
+  if (items is List) {
+    for (final dynamic raw in items) {
+      final Map<String, dynamic> item = Map<String, dynamic>.from(raw as Map);
+      result[item["id"] as String] = (item["quantity"] as num).toInt();
+    }
+  }
+  final dynamic itemIds = order["itemIds"];
+  if (itemIds is Map) {
+    itemIds.forEach((dynamic id, dynamic qty) {
+      result[id as String] = (qty as num).toInt();
+    });
+  }
+  return result;
+}
+
 class PaymentService {
   static String get _baseUrl {
     const String configured = String.fromEnvironment("STRIPE_API_BASE_URL");
@@ -753,6 +884,31 @@ class PaymentService {
       return "http://10.0.2.2:4243";
     }
     return "http://localhost:4243";
+  }
+
+  static Future<List<dynamic>> fetchOrders(String token) async {
+    final http.Response response = await http.get(
+      Uri.parse("$_baseUrl/orders"),
+      headers: <String, String>{"Authorization": "Bearer $token"},
+    );
+    final Map<String, dynamic> data =
+        jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200) {
+      throw Exception(data["error"] ?? "Could not load orders");
+    }
+    return data["orders"] as List<dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> fetchOrderDetails(String sessionId) async {
+    final http.Response response = await http.get(
+      Uri.parse("$_baseUrl/order-details?session_id=$sessionId"),
+    );
+    final Map<String, dynamic> data =
+        jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200) {
+      throw Exception(data["error"] ?? "Could not load order details");
+    }
+    return Map<String, dynamic>.from(data["order"] as Map);
   }
 
   static Future<bool> pay({
@@ -968,6 +1124,67 @@ class _FestivalCountdownState extends State<FestivalCountdown> {
   }
 }
 
+class _HeroChip extends StatelessWidget {
+  const _HeroChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, color: Colors.white, size: 16),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeroTradition extends StatelessWidget {
+  const _HeroTradition({required this.icon, required this.title, required this.text});
+
+  final IconData icon;
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.30)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(icon, color: Colors.white, size: 20),
+          const SizedBox(height: 6),
+          Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 3),
+          Text(
+            text,
+            style: TextStyle(color: Colors.white.withValues(alpha: 0.88), fontSize: 12, height: 1.3),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
@@ -1038,102 +1255,134 @@ class HomePage extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 780),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.28),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    final bool desktop = constraints.maxWidth >= 900;
+                    final Widget mainPanel = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.28),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                          ),
+                          child: Text(
+                            tr(language, "Thai Pongal & Makara Sankranti • 15 Jan 2027", "தைப் பொங்கல் • 15 ஜனவரி 2027", "మకర సంక్రాంతి • 15 జనవరి 2027"),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                          ),
                         ),
-                        child: Text(
-                          tr(language, "Thai Pongal & Makara Sankranti • 15 Jan 2027", "தைப் பொங்கல் • 15 ஜனவரி 2027", "మకర సంక్రాంతి • 15 జనవరి 2027"),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                        const SizedBox(height: 18),
+                        Text(
+                          tr(language, "Pongal & Sankranti pots,\nbeautifully delivered.", "பொங்கல் பானை\nஆஸ்திரேலியாவில்", "సంక్రాంతి కుండలు\nఆస్ట్రేలియాలో"),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 38,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
+                            shadows: <Shadow>[Shadow(color: Colors.black45, blurRadius: 12, offset: Offset(0, 2))],
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 22),
-                      Text(
-                        tr(language, "Pongal & Sankranti pots,\nbeautifully delivered.", "பொங்கல் பானை\nஆஸ்திரேலியாவில்", "సంక్రాంతి కుండలు\nఆస్ట్రేలియాలో"),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 38,
-                          height: 1.05,
-                          fontWeight: FontWeight.w900,
-                          shadows: <Shadow>[Shadow(color: Colors.black45, blurRadius: 12, offset: Offset(0, 2))],
+                        const SizedBox(height: 12),
+                        Text(
+                          days > 0
+                              ? "$days days to Thai Pongal and Makara Sankranti. Order early for delivery before the festival."
+                              : "Pongalo Pongal! Happy Makara Sankranti! Celebrate the harvest with family.",
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.92),
+                            fontSize: 16,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        days > 0
-                            ? "$days days to Thai Pongal and Makara Sankranti. Order early for delivery before the festival."
-                            : "Pongalo Pongal! Happy Makara Sankranti! Celebrate the harvest with family.",
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          fontSize: 16,
-                          height: 1.4,
-                          fontWeight: FontWeight.w600,
+                        const SizedBox(height: 16),
+                        FestivalCountdown(language: language),
+                        const SizedBox(height: 18),
+                        FilledButton.icon(
+                          onPressed: onShop,
+                          icon: const Icon(Icons.arrow_forward),
+                          label: Text(tr(language, "Shop festival pots", "இப்போது வாங்க", "ఇప్పుడే కొనండి")),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: deepBrown,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 18),
-                      FestivalCountdown(language: language),
-                      const SizedBox(height: 22),
-                      FilledButton.icon(
-                        onPressed: onShop,
-                        icon: const Icon(Icons.arrow_forward),
-                        label: Text(tr(language, "Shop festival pots", "இப்போது வாங்க", "ఇప్పుడే కొనండి")),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: deepBrown,
+                      ],
+                    );
+                    final Widget sidePanel = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        const Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            _HeroChip(icon: Icons.local_shipping_outlined, label: "Australia-wide delivery"),
+                            _HeroChip(icon: Icons.verified_outlined, label: "Breakage promise"),
+                            _HeroChip(icon: Icons.translate, label: "Tamil + Telugu"),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(height: 12),
+                        if (desktop) ...<Widget>[
+                          const _HeroTradition(
+                            icon: Icons.soup_kitchen_outlined,
+                            title: "Thai Pongal",
+                            text: "தைப் பொங்கல் - Tamil harvest celebration",
+                          ),
+                          const SizedBox(height: 10),
+                          const _HeroTradition(
+                            icon: Icons.celebration_outlined,
+                            title: "Makara Sankranti",
+                            text: "మకర సంక్రాంతి - Andhra Pradesh & Telangana",
+                          ),
+                        ] else
+                          const Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Expanded(
+                                child: _HeroTradition(
+                                  icon: Icons.soup_kitchen_outlined,
+                                  title: "Thai Pongal",
+                                  text: "தைப் பொங்கல் - Tamil harvest celebration",
+                                ),
+                              ),
+                              SizedBox(width: 10),
+                              Expanded(
+                                child: _HeroTradition(
+                                  icon: Icons.celebration_outlined,
+                                  title: "Makara Sankranti",
+                                  text: "మకర సంక్రాంతి - Andhra Pradesh & Telangana",
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    );
+                    if (!desktop) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          mainPanel,
+                          const SizedBox(height: 16),
+                          sidePanel,
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(child: mainPanel),
+                        const SizedBox(width: 28),
+                        SizedBox(width: 330, child: sidePanel),
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 22),
-        const Row(
-          children: <Widget>[
-            Expanded(child: TrustCard(icon: Icons.local_shipping_outlined, title: "Australia-wide", text: "Careful fragile packing")),
-            SizedBox(width: 12),
-            Expanded(child: TrustCard(icon: Icons.verified_outlined, title: "Breakage promise", text: "Replacement support")),
-            SizedBox(width: 12),
-            Expanded(child: TrustCard(icon: Icons.translate, title: "Festival labels", text: "Tamil + Telugu")),
-          ],
-        ),
-        const SizedBox(height: 28),
-        const SectionTitle(
-          title: "One harvest festival, many traditions",
-          subtitle: "For Tamil, Andhra, Telangana and other Sankranti communities in Australia",
-        ),
-        const SizedBox(height: 14),
-        const Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Expanded(
-              child: TrustCard(
-                icon: Icons.soup_kitchen_outlined,
-                title: "Thai Pongal",
-                text: "தைப் பொங்கல் - Tamil harvest celebration",
-              ),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: TrustCard(
-                icon: Icons.celebration_outlined,
-                title: "Makara Sankranti",
-                text: "మకర సంక్రాంతి - Andhra Pradesh & Telangana",
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         SectionTitle(
           title: tr(language, "Festival favourites", "சிறப்பு தேர்வுகள்", "పండుగ ప్రత్యేకాలు"),
           subtitle: "Sample prototype prices in AUD",
@@ -1683,22 +1932,46 @@ class _CartPageState extends State<CartPage> {
       return;
     }
     setState(() => _paying = true);
+    final Map<String, int> cartSnapshot = Map<String, int>.from(widget.cart);
     try {
       final bool completed = await PaymentService.pay(
-        cart: Map<String, int>.from(widget.cart),
+        cart: cartSnapshot,
         email: _emailController.text,
       );
       if (!mounted || !completed) {
         return;
       }
+      final List<Product> ordered = widget.catalog
+          .where((Product item) => (cartSnapshot[item.id] ?? 0) > 0)
+          .toList();
+      final double delivery = widget.subtotal == 0 ||
+              widget.subtotal >= widget.freeDeliveryThreshold
+          ? 0
+          : widget.deliveryFee;
+      final Map<String, dynamic> order = <String, dynamic>{
+        "id": "mobile-${DateTime.now().millisecondsSinceEpoch}",
+        "created": DateTime.now().millisecondsSinceEpoch ~/ 1000,
+        "customerName": "",
+        "email": _emailController.text,
+        "phone": "",
+        "address": "",
+        "itemsText": ordered
+            .map((Product item) => "${item.name} x ${cartSnapshot[item.id]}")
+            .join(", "),
+        "itemIds": cartSnapshot,
+        "totalCents": ((widget.subtotal + delivery) * 100).round(),
+        "currency": "AUD",
+      };
+      await OrderHistory.save(order);
       widget.onPaymentSuccess();
+      if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (BuildContext context) {
           return AlertDialog(
-            title: const Text("Payment successful"),
-            content: const Text(
-              "Pongalo Pongal! Your order has been placed. In production, the Stripe webhook confirms the paid order on the server.",
+            title: const Text("Order confirmed - Pongalo Pongal!"),
+            content: SingleChildScrollView(
+              child: Text(orderSummaryText(order)),
             ),
             actions: <Widget>[
               TextButton(
@@ -2040,11 +2313,13 @@ class AccountPage extends StatefulWidget {
     required this.language,
     required this.user,
     required this.onUserChanged,
+    required this.onReorder,
   });
 
   final AppLanguage language;
   final AppUser? user;
   final ValueChanged<AppUser?> onUserChanged;
+  final ValueChanged<Map<String, int>> onReorder;
 
   @override
   State<AccountPage> createState() => _AccountPageState();
@@ -2206,7 +2481,209 @@ class _AccountPageState extends State<AccountPage> {
             style: TextStyle(color: Colors.black54, height: 1.4),
           ),
         ],
+        const SizedBox(height: 28),
+        FilledButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) =>
+                    MyOrdersPage(onReorder: widget.onReorder),
+              ),
+            );
+          },
+          icon: const Icon(Icons.history),
+          label: const Text("My orders"),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => const SellerOrdersPage(),
+              ),
+            );
+          },
+          icon: const Icon(Icons.receipt_long_outlined),
+          label: const Text("Seller orders"),
+        ),
       ],
+    );
+  }
+}
+
+
+class MyOrdersPage extends StatefulWidget {
+  const MyOrdersPage({super.key, required this.onReorder});
+
+  final ValueChanged<Map<String, int>> onReorder;
+
+  @override
+  State<MyOrdersPage> createState() => _MyOrdersPageState();
+}
+
+class _MyOrdersPageState extends State<MyOrdersPage> {
+  late final Future<List<Map<String, dynamic>>> _future = OrderHistory.load();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("My orders")),
+      body: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _future,
+        builder: (BuildContext context,
+            AsyncSnapshot<List<Map<String, dynamic>>> snapshot) {
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final List<Map<String, dynamic>> orders = snapshot.data!;
+          if (orders.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  "No orders yet on this device. After you pay, your order details and Reorder button will appear here.",
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: <Widget>[
+              for (final Map<String, dynamic> order in orders) ...<Widget>[
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(orderSummaryText(order)),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            widget.onReorder(reorderQuantities(order));
+                          },
+                          icon: const Icon(Icons.replay),
+                          label: const Text("Reorder"),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class SellerOrdersPage extends StatefulWidget {
+  const SellerOrdersPage({super.key});
+
+  @override
+  State<SellerOrdersPage> createState() => _SellerOrdersPageState();
+}
+
+class _SellerOrdersPageState extends State<SellerOrdersPage> {
+  final TextEditingController _tokenController = TextEditingController();
+  List<dynamic>? _orders;
+  String? _error;
+  bool _loading = false;
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final List<dynamic> orders =
+          await PaymentService.fetchOrders(_tokenController.text.trim());
+      if (!mounted) return;
+      setState(() => _orders = orders);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = "$error");
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Seller orders")),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: <Widget>[
+          const Text(
+            "Enter your seller token (the ADMIN_TOKEN set in Vercel) to see paid orders: who ordered, items, delivery address and total.",
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _tokenController,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: "Seller token",
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: _loading ? null : _load,
+            child: Text(_loading ? "Loading..." : "Show orders"),
+          ),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: 14),
+            Text(_error!, style: const TextStyle(color: Colors.red)),
+          ],
+          if (_orders != null) ...<Widget>[
+            const SizedBox(height: 20),
+            if (_orders!.isEmpty) const Text("No paid orders yet."),
+            for (final dynamic raw in _orders!) ...<Widget>[
+              Builder(
+                builder: (BuildContext context) {
+                  final Map<String, dynamic> o =
+                      Map<String, dynamic>.from(raw as Map);
+                  final DateTime when = DateTime.fromMillisecondsSinceEpoch(
+                    (o["created"] as int) * 1000,
+                  );
+                  final String total =
+                      "${o["currency"]} \$${((o["totalCents"] as int) / 100).toStringAsFixed(2)}";
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            "$total (${o["source"]})",
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text("When: $when"),
+                          Text("Customer: ${o["customerName"]}"),
+                          Text("Email: ${o["email"]}"),
+                          Text("Phone: ${o["phone"]}"),
+                          Text("Deliver to: ${o["address"]}"),
+                          Text("Items: ${o["items"]}"),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        ],
+      ),
     );
   }
 }

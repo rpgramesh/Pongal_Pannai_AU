@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pongal Paanai AU - Seller Orders</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #fff8ee; color: #3b1d0f; margin: 0; padding: 20px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: #7a5a44; margin-bottom: 18px; }
+  .card { background: #fff; border: 1px solid #ecd9bd; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .total { font-size: 20px; font-weight: 800; }
+  .row { margin: 3px 0; }
+  .label { color: #7a5a44; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+  input { padding: 12px; border: 1px solid #d9c3a3; border-radius: 10px; width: min(420px, 90%); font-size: 16px; }
+  button { padding: 12px 20px; border: 0; border-radius: 10px; background: #b5501d; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .err { color: #b00020; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Seller Orders</h1>
+<div class="sub">Pongal Paanai AU - paid orders from website and mobile app</div>
+<div id="login">
+  <p>Enter your seller token (the ADMIN_TOKEN you set in Vercel):</p>
+  <input id="token" type="password" autocomplete="current-password" placeholder="Seller token">
+  <button onclick="loadOrders()">Show orders</button>
+  <p class="err" id="error"></p>
+</div>
+<div id="orders"></div>
+<script>
+function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+async function loadOrders() {
+  const token = document.getElementById('token').value.trim();
+  const err = document.getElementById('error');
+  err.textContent = '';
+  try {
+    const res = await fetch('/api/orders', { headers: { 'Authorization': 'Bearer ' + token } });
+    const data = await res.json();
+    if (!res.ok) { err.textContent = data.error || 'Could not load orders'; return; }
+    sessionStorage.setItem('sellerToken', token);
+    document.getElementById('login').style.display = 'none';
+    const box = document.getElementById('orders');
+    if (!data.orders.length) { box.innerHTML = '<p>No paid orders yet.</p>'; return; }
+    box.innerHTML = data.orders.map(function (o) {
+      const when = new Date(o.created * 1000).toLocaleString('en-AU');
+      const total = o.currency + ' $' + (o.totalCents / 100).toFixed(2);
+      return '<div class="card">' +
+        '<div class="total">' + total + ' <span style="font-size:13px;color:#7a5a44">(' + esc(o.source) + ')</span></div>' +
+        '<div class="row"><span class="label">When</span> ' + when + '</div>' +
+        '<div class="row"><span class="label">Customer</span> ' + esc(o.customerName || '-') + '</div>' +
+        '<div class="row"><span class="label">Email</span> ' + esc(o.email || '-') + '</div>' +
+        '<div class="row"><span class="label">Phone</span> ' + esc(o.phone || '-') + '</div>' +
+        '<div class="row"><span class="label">Deliver to</span> ' + esc(o.address || '-') + '</div>' +
+        '<div class="row"><span class="label">Items</span> ' + esc(o.items || '-') + '</div>' +
+        '<div class="row" style="color:#999;font-size:12px">' + esc(o.id) + '</div>' +
+        '</div>';
+    }).join('');
+  } catch (e) { err.textContent = 'Network error: ' + e.message; }
+}
+const saved = sessionStorage.getItem('sellerToken');
+if (saved) { document.getElementById('token').value = saved; loadOrders(); }
+</script>
+</body>
+</html>
